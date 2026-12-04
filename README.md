@@ -32,7 +32,7 @@ A modular AI-powered development framework that orchestrates specialized subagen
 ***
 
 ## What is Dev_Agent?
-
+![Demo_Screenshot](screenshot.png)
 Dev_Agent is a multi-agent development system that lets you spin up field-specific subagents, dynamically create custom skills, and build full applications through two distinct execution modes. Whether you want full automation or hands-on control, Dev_Agent adapts to your workflow.
 
 It is made up of two components that are deployed together in one Kubernetes cluster:

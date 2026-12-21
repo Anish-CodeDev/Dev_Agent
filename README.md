@@ -236,8 +236,7 @@ kubectl apply -f server-deployment.yaml        # gRPC backend (runtimeClassName:
 kubectl apply -f service.yaml                  # gRPC backend Service
 kubectl apply -f harness-deployment.yaml       # harness + dashboard
 kubectl apply -f dev-agent-harness-service.yaml
-kubectl apply -f https://raw.githubusercontent.com/traefik/traefik-helm-chart/master/traefik/crds/ingressroute.yaml
-helm repo add traefik https://traefik.github.io/charts
+kubectl apply -f https://raw.githubusercontent.com/traefik/traefik/v3.8/docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml
 helm install traefik traefik/traefik -n traefik --create-namespace
 kubectl apply -f ingress.yaml
 ```

@@ -17,7 +17,7 @@ async def call_tool(tool_name,args):
     )
     async with http_client:
 
-        async with streamable_http_client("http://127.0.0.1:8765/mcp",http_client=http_client) as (read, write, _):
+        async with streamable_http_client("http://host.docker.internal:8765/mcp",http_client=http_client) as (read, write, _):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 tools = await session.list_tools()

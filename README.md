@@ -256,7 +256,11 @@ kubectl exec -it <backend-pod> -- dmesg | head -1
 # Should show a gVisor-specific fake kernel banner, not your real host kernel
 ```
 
-### 7. Open the web workspace
+### 7. Spin up the RepoLens MCP Server docker container
+- Download the `docker compose` file from: https://github.com/homebrew-foss/RepoLens/blob/main/docker-compose-mcp.yml
+- Then run `docker compose -f docker-compose-mcp.yml up`
+- Post that you may proceed to **Step 8**
+### 8. Open the web workspace
 
 Forward the dashboard port to your machine and leave it running:
 

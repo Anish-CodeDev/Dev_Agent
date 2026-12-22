@@ -1,19 +1,13 @@
-'''
-import os
-from grpc_utils.client import viewFiles
-'''
-'''
-To be uncommented during deployment
 from google_api import get_google_client
-'''
-from dotenv import load_dotenv
-from google import genai
+#from dotenv import load_dotenv
+#from google import genai
 from google.genai import types
 import json
 from json import JSONDecoder
 from mcp_client import call_tool
 import asyncio
-load_dotenv()
+from grpc_utils.client import createFiles
+#load_dotenv()
 
 def conv_from_str_to_dict(res):
     try:
@@ -33,8 +27,9 @@ def conv_from_str_to_dict(res):
                     continue
     return None
 class ModifyCodeFunc:
-    def __init__(self,request):
+    def __init__(self,request,app_name=None):
         self.request = request
+        self.app_name = app_name
         self.prompt = f"""
         Which files in this codebase must be modified to fulfill the following instruction?
 
@@ -68,13 +63,17 @@ Rules:
 - If a section is empty, write "none".
         """
     def fetch_relevant_nodes(self):
-        res = asyncio.run(call_tool("answer_query",{"path":"/repos/dev_agent/","query":self.prompt,"deepThink":False})).strip()
+        if not self.app_name:
+
+            res = asyncio.run(call_tool("answer_query",{"path":"/repos/dev_agent/","query":self.prompt,"deepThink":False})).strip()
+        else:
+            res = asyncio.run(call_tool("answer_query",{"path":f"/repos/{self.app_name}/","query":self.prompt,"deepThink":False})).strip()
         return conv_from_str_to_dict(res) if res else None
         
     def select_relevant_nodes(self,out):
         if not out:
             return None
-        client = genai.Client()
+        client = get_google_client()
         res = client.models.generate_content(
             model='gemini-3.1-flash-lite',
             contents=f"""
@@ -126,14 +125,15 @@ Rules:
                 temperature=0,
         ),
         )
-        res =  conv_from_str_to_dict(res.candidates[0].content.parts[0].text)
+        #res =  conv_from_str_to_dict(res.candidates[0].content.parts[0].text)
+        res = conv_from_str_to_dict(res.text)
         if not res:
             return None
         res = res['selected_node_ids']
         nodes = [node for node in out['nodes'] if node['id'] in res]
         return nodes
     def generate_code(self,answer,rel_nodes):
-        client = genai.Client()
+        client = get_google_client()
         if not answer or not rel_nodes:
              return None
         res = client.models.generate_content(
@@ -180,16 +180,18 @@ Rules:
                 temperature=0,
             ),
         )
-        res = conv_from_str_to_dict(res.candidates[0].content.parts[0].text)
-        print(res)
-        print(type(res))
+        #res = conv_from_str_to_dict(res.candidates[0].content.parts[0].text)
+        res = conv_from_str_to_dict(res.text)
         if not res:
             return None
-        # Update the codebase with the generated files
+        files = res['files']
+        file_names = [file['path'] for file in files]
+        contents = [file['content'] for file in files]
+        createFiles(file_names,contents,self.app_name)
         return "Code has been generated and the codebase has been updated accordingly"
          
-def run_pipeline(request):
-    obj = ModifyCodeFunc(request)
+def run_pipeline(request,app_name=None):
+    obj = ModifyCodeFunc(request,app_name)
     res = obj.fetch_relevant_nodes()
     rel_nodes = obj.select_relevant_nodes(res)
     res = obj.generate_code(res['answer'],rel_nodes)

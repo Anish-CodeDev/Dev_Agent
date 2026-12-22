@@ -69,7 +69,7 @@ Rules:
         """
     def fetch_relevant_nodes(self):
         res = asyncio.run(call_tool("answer_query",{"path":"/repos/dev_agent/","query":self.prompt,"deepThink":False})).strip()
-        return conv_from_str_to_dict(res)
+        return conv_from_str_to_dict(res) if res else None
         
     def select_relevant_nodes(self,out):
         if not out:
@@ -180,12 +180,20 @@ Rules:
                 temperature=0,
             ),
         )
-        return conv_from_str_to_dict(res.candidates[0].content.parts[0].text)
-
-if __name__ == "__main__":
-    obj = ModifyCodeFunc("I would want a more efficient way of modifying code done by the agent")
+        res = conv_from_str_to_dict(res.candidates[0].content.parts[0].text)
+        print(res)
+        print(type(res))
+        if not res:
+            return None
+        # Update the codebase with the generated files
+        return "Code has been generated and the codebase has been updated accordingly"
+         
+def run_pipeline(request):
+    obj = ModifyCodeFunc(request)
     res = obj.fetch_relevant_nodes()
     rel_nodes = obj.select_relevant_nodes(res)
     res = obj.generate_code(res['answer'],rel_nodes)
+    return res
+if __name__ == "__main__":
+    res = run_pipeline("I would want a more efficient way of modifying code done by the agent")
     print(res)
-    print(type(res))

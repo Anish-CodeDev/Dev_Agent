@@ -6,8 +6,8 @@ nodes:
   - role: worker
     image: kind-node-gvisor:latest
     extraMounts:
-      - hostPath: /home/akanish/kubernetes/kind-bind-mount-1
-        containerPath: /some/path/in/container
+      - hostPath: ./data
+        containerPath: /data
     
 containerdConfigPatches:
 - |-

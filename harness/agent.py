@@ -344,21 +344,22 @@ async def run_plan_task(user_input, session_id=None):
     conversational_history = []
     responses = []
     try:
-        if(ask_systemone(user_input)):
-            if(ask_systemone(user_input,MODIFY_CODE_QUESTION)):
-                app_name = extract_field("app_name",user_input)
-                res = modify_code_func(user_input,app_name)
-                if res:
-                    await _emit_log("AI", "Code modification completed successfully.")
-                    responses.append(f"Code modification completed successfully: {res}")
-                else:
-                    await _emit_log("AI", "No modifications were made to the codebase.")
-                    responses.append("No modifications were made to the codebase.")
-                return {
-                        "app": app_name,
-                        "message": "\n".join(responses),
-                        "steps": 3,
-                }
+        if(ask_systemone(user_input,MODIFY_CODE_QUESTION)):
+            print("User wants to modify code")
+            app_name = extract_field("app_name",user_input)
+            res = await modify_code_func(user_input,app_name)
+            if res:
+                await _emit_log("AI", "Code modification completed successfully.")
+                responses.append(f"Code modification completed successfully: {res}")
+            else:
+                await _emit_log("AI", "No modifications were made to the codebase.")
+                responses.append("No modifications were made to the codebase.")
+            return {
+                    "app": app_name,
+                    "message": "\n".join(responses),
+                    "steps": 3,
+            }
+        elif(ask_systemone(user_input)):
             multi_agent = MultiAgent(user_input)
             basic_steps = multi_agent.setup()
             plan = multi_agent.generate_steps()

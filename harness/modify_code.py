@@ -62,12 +62,12 @@ Rules:
 - Do not paste code in the answer.
 - If a section is empty, write "none".
         """
-    def fetch_relevant_nodes(self):
+    async def fetch_relevant_nodes(self):
         if not self.app_name:
 
-            res = asyncio.run(call_tool("answer_query",{"path":"/repos/dev_agent/","query":self.prompt,"deepThink":False})).strip()
+            res = await call_tool("answer_query",{"path":"/repos/dev_agent/","query":self.prompt,"deepThink":False})
         else:
-            res = asyncio.run(call_tool("answer_query",{"path":f"/repos/{self.app_name}/","query":self.prompt,"deepThink":False})).strip()
+            res = await call_tool("answer_query",{"path":f"/repos/{self.app_name}/","query":self.prompt,"deepThink":False})
         return conv_from_str_to_dict(res) if res else None
         
     def select_relevant_nodes(self,out):
@@ -190,12 +190,12 @@ Rules:
         createFiles(file_names,contents,self.app_name)
         return "Code has been generated and the codebase has been updated accordingly"
          
-def run_pipeline(request,app_name=None):
+async def run_pipeline(request,app_name=None):
     obj = ModifyCodeFunc(request,app_name)
-    res = obj.fetch_relevant_nodes()
+    res = await obj.fetch_relevant_nodes()
     rel_nodes = obj.select_relevant_nodes(res)
     res = obj.generate_code(res['answer'],rel_nodes)
     return res
 if __name__ == "__main__":
-    res = run_pipeline("I would want a more efficient way of modifying code done by the agent")
+    res = asyncio.run(run_pipeline("I would want a more efficient way of modifying code done by the agent"))
     print(res)

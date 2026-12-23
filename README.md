@@ -186,7 +186,7 @@ cd Dev_Agent
 
 ```bash
 cd backend
-docker build -t kind-node-gvisor:latest -f Dockerfile.gvisor-node .
+docker build -t kind-node-gvisor:latest -f Dockerfile.gvisor .
 cd ..
 ```
 

@@ -196,7 +196,7 @@ cd ..
 
 `kind_config.yaml` points the nodes at the `kind-node-gvisor:latest` image and patches containerd at cluster-creation time to register the `runsc` runtime, so nothing needs hand-editing after boot.
 
-- Modify the path of the bind mounts to match your system path in kind_config.yaml, failing to do this could lead to failures. 
+
 ```bash
 kind create cluster --name my-cluster --config kind_config.yaml
 ```
@@ -229,20 +229,10 @@ kind load docker-image dev-agent-harness:latest --name my-cluster
 Apply them in this order, so the runtime class, volume, Redis and backend are ready before the harness starts:
 
 ```bash
-kubectl apply -f runtime.yaml                  # RuntimeClass: gvisor -> runsc
-kubectl apply -f pvc.yaml                      # workspace volume
-kubectl apply -f redis-deployment.yaml         # Redis
-kubectl apply -f redis-service.yaml
-kubectl apply -f server-deployment.yaml        # gRPC backend (runtimeClassName: gvisor)
-kubectl apply -f service.yaml                  # gRPC backend Service
-kubectl apply -f harness-deployment.yaml       # harness + dashboard
-kubectl apply -f dev-agent-harness-service.yaml
-kubectl apply -f https://raw.githubusercontent.com/traefik/traefik/v3.8/docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml
 helm install traefik traefik/traefik -n traefik --create-namespace
-kubectl apply -f ingress.yaml
+kubectl apply -f k8s/
 ```
 
-> Don't use `kubectl apply -f .` here: the repo root also contains `kind_config.yaml`, which is a kind config rather than a Kubernetes resource.
 
 Check that all pods come up:
 
@@ -254,7 +244,8 @@ kubectl get pods -o wide
 
 ```bash
 kubectl exec -it <backend-pod> -- dmesg | head -1
-# Should show a gVisor-specific fake kernel banner, not your real host kernel
+- Should show a gVisor-specific fake kernel banner, not your real host
+- If not follow the steps below under **Configuring runsc.toml**
 ```
 
 ### 7. Spin up the RepoLens MCP Server docker container
@@ -283,7 +274,7 @@ Open `http://localhost:8000` to submit a build task and browse generated project
 
    ```bash
    kubectl get nodes
-   kubectl get pod <pod-name> -o wide
+   kubectl get pods -o wide
    ```
 
 2. Check whether the config file already exists on that node:

@@ -14,7 +14,7 @@ from gemini import generate_skills,generate_tasks,list_available_skills
 from skill_library import SKILLS_ROOT
 from modify_code import run_pipeline
 from debug_code import Debug
-from gemini import combine_tool_and_model_res,respond_casually
+from gemini import combine_tool_and_model_res,respond_casually,extract_field
 from google_api import get_google_api_key, get_google_client
 from multi_agent import MultiAgent
 from context import addContext,getContext,getFiles
@@ -281,11 +281,31 @@ async def _run_conversation_step(user_input, conversational_history, use_model_h
 async def run_individual_task(user_input, agent_name=None, session_id=None):
     token = current_session_id.set(session_id or str(uuid.uuid4()))
     try:
-        prompt = user_input
-        if agent_name:
-            prompt = f"Use the agent named {agent_name} to complete this task: {user_input}"
-        final_response, _ = await _run_conversation_step(prompt, [])
-        return final_response
+        if(ask_systemone(user_input,MODIFY_CODE_QUESTION)):
+                        final_response = ''
+                        app_name = extract_field("app_name",user_input)
+                        res = modify_code_func(user_input,app_name)
+                        if res:
+                            await _emit_log("AI", "Code modification completed successfully.")
+                            final_response += f"Code modification completed successfully: {res}"
+                        else:
+                            await _emit_log("AI", "No modifications were made to the codebase.")
+                            final_response += "No modifications were made to the codebase."
+                        return final_response
+        if(ask_systemone(user_input)):
+            prompt = user_input
+            if agent_name:
+                prompt = f"Use the agent named {agent_name} to complete this task: {user_input}"
+            final_response, _ = await _run_conversation_step(prompt, [])
+            return final_response
+        else:
+            res = respond_casually(user_input)
+            if(isinstance(res,str)):
+            
+                await _emit_log("AI",res)
+            else:
+                res = ''
+            return res
     finally:
         current_session_id.reset(token)
 
@@ -326,6 +346,7 @@ async def run_plan_task(user_input, session_id=None):
     try:
         if(ask_systemone(user_input)):
             if(ask_systemone(user_input,MODIFY_CODE_QUESTION)):
+                app_name = extract_field("app_name",user_input)
                 res = modify_code_func(user_input,app_name)
                 if res:
                     await _emit_log("AI", "Code modification completed successfully.")

@@ -28,6 +28,36 @@ def respond_casually(user_response: str) -> str:
     return response.text
 
 
+def extract_field(field: str, user_prompt: str) -> str | None:
+    """Extract one requested field from a user's prompt."""
+    if not field.strip():
+        raise ValueError("field must not be empty")
+
+    response = get_google_client().models.generate_content(
+        model="gemini-3.1-flash-lite",
+        contents=f"User prompt: {user_prompt}",
+        config=types.GenerateContentConfig(
+            system_instruction=(
+                f"Extract the '{field}' field from the user's prompt. "
+                "Return only the value for that field. If the field is not "
+                "present, return null."
+            ),
+            response_mime_type="application/json",
+            response_schema={
+                "type": "OBJECT",
+                "properties": {
+                    field: {
+                        "type": "STRING",
+                        "nullable": True,
+                    }
+                },
+                "required": [field],
+            },
+        ),
+    )
+    return json.loads(response.text).get(field)
+
+
 def process_query_to_json(query: str):
     # Precise instructions for the 'one-key-per-object' array format
     sys_instr = (
@@ -538,7 +568,8 @@ def generate_steps_prompt(message, agents):
     )
     return eval(res.text)
 if __name__ == "__main__":
-    generate_skills("Building a http backend with golang")
+    #generate_skills("Building a http backend with golang")
+    print(extract_field("app_name","I want RepoLens to have a better UI and a new feature to search for repos based on the number of stars"))
     #code = open("backend-dev/app.py","r").read()
     #print(modify_code(code,"python",["Add a new route to the app which will redirect to the user's linkedin page","Add a new route to the app which will redirect to the user's linkedin page"]))
     #code = format_python_code(code)    

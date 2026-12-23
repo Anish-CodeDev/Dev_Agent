@@ -196,6 +196,7 @@ cd ..
 
 `kind_config.yaml` points the nodes at the `kind-node-gvisor:latest` image and patches containerd at cluster-creation time to register the `runsc` runtime, so nothing needs hand-editing after boot.
 
+- Modify the path of the bind mounts to match your system path in kind_config.yaml, failing to do this could lead to failures. 
 ```bash
 kind create cluster --name my-cluster --config kind_config.yaml
 ```

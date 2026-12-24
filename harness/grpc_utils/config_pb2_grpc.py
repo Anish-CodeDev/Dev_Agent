@@ -3,9 +3,9 @@
 import grpc
 import warnings
 
-import grpc_utils.config_pb2 as config__pb2
+import config_pb2 as config__pb2
 
-GRPC_GENERATED_VERSION = '1.84.0'
+GRPC_GENERATED_VERSION = '1.86.1'
 GRPC_VERSION = grpc.__version__
 _version_not_supported = False
 
@@ -49,6 +49,11 @@ class ManageAgentOpsStub:
                 request_serializer=config__pb2.ViewFileRequest.SerializeToString,
                 response_deserializer=config__pb2.ViewFileResponse.FromString,
                 _registered_method=True)
+        self.DeleteFiles = channel.unary_unary(
+                '/ManageAgentOps/DeleteFiles',
+                request_serializer=config__pb2.DeleteFileRequest.SerializeToString,
+                response_deserializer=config__pb2.DeleteFileResponse.FromString,
+                _registered_method=True)
 
 
 class ManageAgentOpsServicer:
@@ -72,6 +77,12 @@ class ManageAgentOpsServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def DeleteFiles(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_ManageAgentOpsServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -89,6 +100,11 @@ def add_ManageAgentOpsServicer_to_server(servicer, server):
                     servicer.ViewFile,
                     request_deserializer=config__pb2.ViewFileRequest.FromString,
                     response_serializer=config__pb2.ViewFileResponse.SerializeToString,
+            ),
+            'DeleteFiles': grpc.unary_unary_rpc_method_handler(
+                    servicer.DeleteFiles,
+                    request_deserializer=config__pb2.DeleteFileRequest.FromString,
+                    response_serializer=config__pb2.DeleteFileResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -172,6 +188,33 @@ class ManageAgentOps:
             '/ManageAgentOps/ViewFile',
             config__pb2.ViewFileRequest.SerializeToString,
             config__pb2.ViewFileResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DeleteFiles(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/ManageAgentOps/DeleteFiles',
+            config__pb2.DeleteFileRequest.SerializeToString,
+            config__pb2.DeleteFileResponse.FromString,
             options,
             channel_credentials,
             insecure,

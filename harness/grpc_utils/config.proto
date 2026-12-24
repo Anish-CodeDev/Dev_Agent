@@ -5,6 +5,7 @@ service ManageAgentOps{
     rpc ExecuteCommands(ExecuteCommandsRequest) returns (ExecuteCommandsResponse);
     rpc CreateFiles (CreateFileRequest) returns (CreateFileResponse);
     rpc ViewFile (ViewFileRequest) returns (ViewFileResponse);
+    rpc DeleteFiles (DeleteFileRequest) returns (DeleteFileResponse);
 }
 
 message ExecuteCommandsRequest{
@@ -30,4 +31,11 @@ message ViewFileRequest{
 
 message ViewFileResponse{
     string code = 1;
+}
+message DeleteFileRequest{
+    repeated string files= 1;
+    string app_name = 2;
+}
+message DeleteFileResponse{
+    string status = 1;
 }

@@ -47,16 +47,3 @@ def viewFiles(app_name, file_name):
     except Exception as e:
         print("An error occurred:", str(e))
         return "Failure"
-
-def deleteFiles(files, name):
-    if isinstance(files, list) and isinstance(name, str):
-        try:
-            res = stub.DeleteFiles(
-                config_pb2.DeleteFileRequest(files=files, app_name=name)
-            )
-            return res.status if res else "Failure"
-        except Exception as e:
-            print("An error occurred:", str(e))
-            return "Failure"
-    else:
-        raise TypeError("Incorrect format provided")

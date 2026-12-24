@@ -65,9 +65,9 @@ Rules:
     async def fetch_relevant_nodes(self):
         if not self.app_name:
 
-            res = await call_tool("answer_query",{"path":"/repos/dev_agent/","query":self.prompt,"deepThink":False})
+            res = await call_tool("answer_query",{"path":"/repos/dev_agent/","query":self.prompt,"deepThink":False,"rebuild":True})
         else:
-            res = await call_tool("answer_query",{"path":f"/repos/{self.app_name}/","query":self.prompt,"deepThink":False})
+            res = await call_tool("answer_query",{"path":f"/repos/{self.app_name}/","query":self.prompt,"deepThink":False,"rebuild":True})
         return conv_from_str_to_dict(res) if res else None
         
     def select_relevant_nodes(self,out):

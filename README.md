@@ -377,8 +377,8 @@ Build a login UI with React with the help of react-agent.
 
 * [ ] Interaction with generated app in real time(using web sockets)
 * [ ] Autonomous debugging
-* [ ] Integration with RepoLens(A RAG based repository intelligence software) MCP server
-
+* [ ] Allow the user to upload images and relevant files as context
+* [ ] Allow the user to ask questions regarding the codebase of the app built by **Dev_Agent**
 ***
 
 ## Contributing

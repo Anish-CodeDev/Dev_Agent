@@ -42,6 +42,14 @@ func (h *AgentHandler) ViewFile(ctx context.Context,in *agent.ViewFileRequest)(*
 		Code: code,
 	},nil
 }
+
+func (h *AgentHandler) DeleteFiles(ctx context.Context,in *agent.DeleteFileRequest)(*agent.DeleteFileResponse,error){
+err:=h.service.DeleteFiles(ctx,in)
+if err!=nil{
+	return nil,err
+}
+return &agent.DeleteFileResponse{Status: "Successful"}, nil
+}
 func NewAgentService(grpc *grpc.Server, services types.AgentService){
 	grpcHandler := &AgentHandler{
 		service: services,

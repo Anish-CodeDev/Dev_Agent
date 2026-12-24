@@ -11,3 +11,4 @@ harness/uv.lock
 harness/.venv
 harness/pyproject.toml
 harness/.python-version
+data/

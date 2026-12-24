@@ -22,6 +22,7 @@ const (
 	ManageAgentOps_ExecuteCommands_FullMethodName = "/ManageAgentOps/ExecuteCommands"
 	ManageAgentOps_CreateFiles_FullMethodName     = "/ManageAgentOps/CreateFiles"
 	ManageAgentOps_ViewFile_FullMethodName        = "/ManageAgentOps/ViewFile"
+	ManageAgentOps_DeleteFiles_FullMethodName     = "/ManageAgentOps/DeleteFiles"
 )
 
 // ManageAgentOpsClient is the client API for ManageAgentOps service.
@@ -31,6 +32,7 @@ type ManageAgentOpsClient interface {
 	ExecuteCommands(ctx context.Context, in *ExecuteCommandsRequest, opts ...grpc.CallOption) (*ExecuteCommandsResponse, error)
 	CreateFiles(ctx context.Context, in *CreateFileRequest, opts ...grpc.CallOption) (*CreateFileResponse, error)
 	ViewFile(ctx context.Context, in *ViewFileRequest, opts ...grpc.CallOption) (*ViewFileResponse, error)
+	DeleteFiles(ctx context.Context, in *DeleteFileRequest, opts ...grpc.CallOption) (*DeleteFileResponse, error)
 }
 
 type manageAgentOpsClient struct {
@@ -71,6 +73,16 @@ func (c *manageAgentOpsClient) ViewFile(ctx context.Context, in *ViewFileRequest
 	return out, nil
 }
 
+func (c *manageAgentOpsClient) DeleteFiles(ctx context.Context, in *DeleteFileRequest, opts ...grpc.CallOption) (*DeleteFileResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteFileResponse)
+	err := c.cc.Invoke(ctx, ManageAgentOps_DeleteFiles_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ManageAgentOpsServer is the server API for ManageAgentOps service.
 // All implementations must embed UnimplementedManageAgentOpsServer
 // for forward compatibility.
@@ -78,6 +90,7 @@ type ManageAgentOpsServer interface {
 	ExecuteCommands(context.Context, *ExecuteCommandsRequest) (*ExecuteCommandsResponse, error)
 	CreateFiles(context.Context, *CreateFileRequest) (*CreateFileResponse, error)
 	ViewFile(context.Context, *ViewFileRequest) (*ViewFileResponse, error)
+	DeleteFiles(context.Context, *DeleteFileRequest) (*DeleteFileResponse, error)
 	mustEmbedUnimplementedManageAgentOpsServer()
 }
 
@@ -96,6 +109,9 @@ func (UnimplementedManageAgentOpsServer) CreateFiles(context.Context, *CreateFil
 }
 func (UnimplementedManageAgentOpsServer) ViewFile(context.Context, *ViewFileRequest) (*ViewFileResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ViewFile not implemented")
+}
+func (UnimplementedManageAgentOpsServer) DeleteFiles(context.Context, *DeleteFileRequest) (*DeleteFileResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteFiles not implemented")
 }
 func (UnimplementedManageAgentOpsServer) mustEmbedUnimplementedManageAgentOpsServer() {}
 func (UnimplementedManageAgentOpsServer) testEmbeddedByValue()                        {}
@@ -172,6 +188,24 @@ func _ManageAgentOps_ViewFile_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ManageAgentOps_DeleteFiles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteFileRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ManageAgentOpsServer).DeleteFiles(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ManageAgentOps_DeleteFiles_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ManageAgentOpsServer).DeleteFiles(ctx, req.(*DeleteFileRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ManageAgentOps_ServiceDesc is the grpc.ServiceDesc for ManageAgentOps service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -190,6 +224,10 @@ var ManageAgentOps_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ViewFile",
 			Handler:    _ManageAgentOps_ViewFile_Handler,
+		},
+		{
+			MethodName: "DeleteFiles",
+			Handler:    _ManageAgentOps_DeleteFiles_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -134,3 +134,13 @@ if err!=nil{
 }
 return nil,string(data)
 }
+
+func (s *AgentService) DeleteFiles(ctx context.Context, in *agent.DeleteFileRequest) error {
+	for _, file := range in.Files {
+		err := os.Remove(fmt.Sprintf("/data/%s/%s", in.AppName, file))
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}

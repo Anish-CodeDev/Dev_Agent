@@ -3,6 +3,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from google_api import get_google_api_key
 from google import genai
+
 '''
 from dotenv import load_dotenv
 load_dotenv()
@@ -32,3 +33,15 @@ def ask_systemone(state,question=None):
 
 if __name__ == "__main__":
     print(ask_systemone("hey there"))
+    MODIFY_CODE_QUESTION = """
+        Does the user's message ask to modify an existing application, codebase, or generated app?
+
+        Treat it as a modification when the user asks to change, edit, fix, update, add,
+        remove, refactor, improve, configure, or otherwise alter behavior or code that
+        already exists.
+
+        Do not treat it as a modification when the user asks to create a new application,
+        asks a general question, requests an explanation, or is only chatting.
+        """
+    #print(ask_systemone("I would like to enhance the app named website so that it focusses more on agentic ai",MODIFY_CODE_QUESTION))
+    print(ask_systemone("I want you to create a new app which focuses on agentic ai",MODIFY_CODE_QUESTION))

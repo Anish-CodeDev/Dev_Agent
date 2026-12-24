@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: file-write-pv
+spec:
+  capacity:
+    storage: 1Gi        
+  accessModes: [ReadWriteOnce]
+  storageClassName: ""
+  claimRef:
+    namespace: default
+    name: file-write-pvc
+  hostPath:
+    path: /data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: file-write-pvc
+  namespace: default
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ""
+  volumeName: file-write-pv
+  resources:
+    requests:
+      storage: 1Gi

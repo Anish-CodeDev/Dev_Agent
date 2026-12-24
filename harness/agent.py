@@ -12,12 +12,13 @@ from typing import Annotated,Sequence,TypedDict
 from mongodb import DBOps
 from gemini import generate_skills,generate_tasks,list_available_skills
 from skill_library import SKILLS_ROOT
-from modify_code import run_pipeline
+from modify_code import run_pipeline,conv_from_str_to_dict
 from debug_code import Debug
 from gemini import combine_tool_and_model_res,respond_casually,extract_field
 from google_api import get_google_api_key, get_google_client
 from multi_agent import MultiAgent
-from context import addContext,getContext,getFiles
+from context import addContext,getContext
+from mcp_client import call_tool
 from grpc_utils.client import createFiles,executeCommands
 from redis_utils.utils import RedisUtils
 from decision_model_utils.utils import ask_systemone
@@ -39,6 +40,31 @@ already exists.
 
 Do not treat it as a modification when the user asks to create a new application,
 asks a general question, requests an explanation, or is only chatting.
+"""
+
+RETRIEVAL_QUESTION = """
+Does the user's latest message ask for information about something that already exists in an application, codebase, or generated app?
+
+This includes any part of the message that asks to find, show, list, explain, summarize, or check the existing project, such as:
+- Code or structure: files, functions, components, routes, dependencies, database schema
+- Behavior: how a feature works, where logic lives, what happens on a given action
+- State or configuration: current settings, environment variables, integrations, recent changes
+- Diagnosis: why something behaves a certain way, when the user wants an explanation
+
+This does not include messages that only:
+- Ask to create, modify, fix, delete, or deploy something, even if doing so requires reading the code first
+- Ask a general programming or technology question unrelated to the user's project
+- Are greetings, thanks, confirmations, or other small talk
+
+Judge by what the user wants back, not by keywords or phrasing:
+- "Where is the login logic?" is a retrieval request
+- "Can you add a logout button?" is not
+- "Why is checkout failing?" is
+- "Fix the checkout bug" is not
+- "Explain how auth works, then add Google sign-in" is not
+- "How do React hooks work?" is not
+- "How do we use React hooks in this app?" is
+
 """
 async def _emit_log(role, content):
     session_id = current_session_id.get()
@@ -214,8 +240,8 @@ def gen_skills(topic:str):
     return res
 
 
-def modify_code_func(request,app_name):
-    res = run_pipeline(request,app_name)
+async def modify_code_func(request,app_name):
+    res = await run_pipeline(request,app_name)
     if res:
         global tool_info
         tool_info = f"The code for app '{app_name}' has been modified as per the request: {request}"
@@ -284,7 +310,7 @@ async def run_individual_task(user_input, agent_name=None, session_id=None):
         if(ask_systemone(user_input,MODIFY_CODE_QUESTION)):
                         final_response = ''
                         app_name = extract_field("app_name",user_input)
-                        res = modify_code_func(user_input,app_name)
+                        res = await modify_code_func(user_input,app_name)
                         if res:
                             await _emit_log("AI", "Code modification completed successfully.")
                             final_response += f"Code modification completed successfully: {res}"
@@ -310,31 +336,22 @@ async def run_individual_task(user_input, agent_name=None, session_id=None):
         current_session_id.reset(token)
 
 
-def run_project_chat(project_name, message, history):
-    project_files = getFiles(project_name)
-    project_context = getContext(project_name)
-    system_prompt = SystemMessage(
-        content=(
-            f"You are the project assistant for the app '{project_name}'. "
-            "Answer questions and discuss this project's implementation using its context. "
-            "This chat cannot edit or run project files. Do not claim to have done so. If the "
-            "user wants code changes, explain that they can submit a task from the App builder.\n"
-            f"Known project files: {project_files}\\n"
-            f"Project context: {project_context}"
-        )
-    )
-    api_key = get_google_api_key()
-    model_options = {"google_api_key": api_key} if api_key else {}
-    chat_model = ChatGoogleGenerativeAI(model='gemini-3.1-flash-lite', **model_options)
-    messages = [system_prompt]
-    for entry in history:
-        if entry["role"] == "user":
-            messages.append(HumanMessage(content=entry["content"]))
+async def run_project_chat(project_name, message, history):
+    # Have a system to check if the project was modified or not
+    # Handle the user history to provide context for the conversation
+    if(ask_systemone(message,MODIFY_CODE_QUESTION)):
+        res = await modify_code_func(message,project_name)
+        if res:
+            return f"Code modification completed successfully: {res}"
         else:
-            messages.append(AIMessage(content=entry["content"]))
-    messages.append(HumanMessage(content=message))
-    response = chat_model.invoke(messages)
-    return response.content
+            return "No modifications were made to the codebase."
+    elif(ask_systemone(message,RETRIEVAL_QUESTION)):
+        # Check if the project was modified or not. If it was modified, then we need to re-run the entire RepoLens pipeline.
+        res = await call_tool("answer_query",{"path":f"/repos/{project_name}/","query":message,"deepThink":False,"rebuild":True})
+        return conv_from_str_to_dict(res)['answer'] if res else 'An error occurred, please try again later.'
+    else:
+        return respond_casually(message)
+    
 
 
 async def run_plan_task(user_input, session_id=None):

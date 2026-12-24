@@ -518,8 +518,8 @@ async def project_chat(
     try:
         if not any(app["name"] == app_name for app in _known_apps()):
             return JSONResponse({"error": "Project not found."}, status_code=404)
-        with use_google_api_key(get_configured_google_api_key()):
-            reply = await _execute_project_chat(
+        
+        reply = await _execute_project_chat(
                 app_name,
                 message.strip(),
                 history,

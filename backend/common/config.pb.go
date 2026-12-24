@@ -325,6 +325,102 @@ func (x *ViewFileResponse) GetCode() string {
 	return ""
 }
 
+type DeleteFileRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Files         []string               `protobuf:"bytes,1,rep,name=files,proto3" json:"files,omitempty"`
+	AppName       string                 `protobuf:"bytes,2,opt,name=app_name,json=appName,proto3" json:"app_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteFileRequest) Reset() {
+	*x = DeleteFileRequest{}
+	mi := &file_config_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteFileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteFileRequest) ProtoMessage() {}
+
+func (x *DeleteFileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_config_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteFileRequest.ProtoReflect.Descriptor instead.
+func (*DeleteFileRequest) Descriptor() ([]byte, []int) {
+	return file_config_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *DeleteFileRequest) GetFiles() []string {
+	if x != nil {
+		return x.Files
+	}
+	return nil
+}
+
+func (x *DeleteFileRequest) GetAppName() string {
+	if x != nil {
+		return x.AppName
+	}
+	return ""
+}
+
+type DeleteFileResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        string                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteFileResponse) Reset() {
+	*x = DeleteFileResponse{}
+	mi := &file_config_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteFileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteFileResponse) ProtoMessage() {}
+
+func (x *DeleteFileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteFileResponse.ProtoReflect.Descriptor instead.
+func (*DeleteFileResponse) Descriptor() ([]byte, []int) {
+	return file_config_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *DeleteFileResponse) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
 var File_config_proto protoreflect.FileDescriptor
 
 const file_config_proto_rawDesc = "" +
@@ -346,11 +442,17 @@ const file_config_proto_rawDesc = "" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x19\n" +
 	"\bapp_name\x18\x02 \x01(\tR\aappName\"&\n" +
 	"\x10ViewFileResponse\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\tR\x04code2\xbf\x01\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\"D\n" +
+	"\x11DeleteFileRequest\x12\x14\n" +
+	"\x05files\x18\x01 \x03(\tR\x05files\x12\x19\n" +
+	"\bapp_name\x18\x02 \x01(\tR\aappName\",\n" +
+	"\x12DeleteFileResponse\x12\x16\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status2\xf7\x01\n" +
 	"\x0eManageAgentOps\x12D\n" +
 	"\x0fExecuteCommands\x12\x17.ExecuteCommandsRequest\x1a\x18.ExecuteCommandsResponse\x126\n" +
 	"\vCreateFiles\x12\x12.CreateFileRequest\x1a\x13.CreateFileResponse\x12/\n" +
-	"\bViewFile\x12\x10.ViewFileRequest\x1a\x11.ViewFileResponseB\x1dZ\x1borderservice/common;agentpbb\x06proto3"
+	"\bViewFile\x12\x10.ViewFileRequest\x1a\x11.ViewFileResponse\x126\n" +
+	"\vDeleteFiles\x12\x12.DeleteFileRequest\x1a\x13.DeleteFileResponseB\x1dZ\x1borderservice/common;agentpbb\x06proto3"
 
 var (
 	file_config_proto_rawDescOnce sync.Once
@@ -364,7 +466,7 @@ func file_config_proto_rawDescGZIP() []byte {
 	return file_config_proto_rawDescData
 }
 
-var file_config_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_config_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_config_proto_goTypes = []any{
 	(*ExecuteCommandsRequest)(nil),  // 0: ExecuteCommandsRequest
 	(*ExecuteCommandsResponse)(nil), // 1: ExecuteCommandsResponse
@@ -372,16 +474,20 @@ var file_config_proto_goTypes = []any{
 	(*CreateFileResponse)(nil),      // 3: CreateFileResponse
 	(*ViewFileRequest)(nil),         // 4: ViewFileRequest
 	(*ViewFileResponse)(nil),        // 5: ViewFileResponse
+	(*DeleteFileRequest)(nil),       // 6: DeleteFileRequest
+	(*DeleteFileResponse)(nil),      // 7: DeleteFileResponse
 }
 var file_config_proto_depIdxs = []int32{
 	0, // 0: ManageAgentOps.ExecuteCommands:input_type -> ExecuteCommandsRequest
 	2, // 1: ManageAgentOps.CreateFiles:input_type -> CreateFileRequest
 	4, // 2: ManageAgentOps.ViewFile:input_type -> ViewFileRequest
-	1, // 3: ManageAgentOps.ExecuteCommands:output_type -> ExecuteCommandsResponse
-	3, // 4: ManageAgentOps.CreateFiles:output_type -> CreateFileResponse
-	5, // 5: ManageAgentOps.ViewFile:output_type -> ViewFileResponse
-	3, // [3:6] is the sub-list for method output_type
-	0, // [0:3] is the sub-list for method input_type
+	6, // 3: ManageAgentOps.DeleteFiles:input_type -> DeleteFileRequest
+	1, // 4: ManageAgentOps.ExecuteCommands:output_type -> ExecuteCommandsResponse
+	3, // 5: ManageAgentOps.CreateFiles:output_type -> CreateFileResponse
+	5, // 6: ManageAgentOps.ViewFile:output_type -> ViewFileResponse
+	7, // 7: ManageAgentOps.DeleteFiles:output_type -> DeleteFileResponse
+	4, // [4:8] is the sub-list for method output_type
+	0, // [0:4] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -398,7 +504,7 @@ func file_config_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_config_proto_rawDesc), len(file_config_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -981,6 +981,11 @@ h1 span {
     color: #666874;
 }
 
+.task-composer textarea:disabled {
+    color: #676975;
+    cursor: not-allowed;
+}
+
 .composer-footer {
     display: flex;
     min-height: 49px;
@@ -1011,6 +1016,11 @@ h1 span {
     color: #c9c5d1;
     cursor: pointer;
     font-size: 10px;
+}
+
+.agent-picker-wrap select:disabled {
+    color: #676975;
+    cursor: not-allowed;
 }
 
 select option {

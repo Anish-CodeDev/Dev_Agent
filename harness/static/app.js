@@ -243,10 +243,11 @@ function showToast(message, isError = false) {
 }
 
 function updateSubmitState() {
-    submitButton.disabled = activeChatSession.running || !taskInput.value.trim();
+    taskInput.disabled = modeSelect.value === "individual" && !agentSelect.value;
+    submitButton.disabled = activeChatSession.running || taskInput.disabled || !taskInput.value.trim();
     document.querySelector("#submit-label").textContent = activeChatSession.running ? "Sending…" : "Send";
     document.querySelector("#char-count").textContent = `${taskInput.value.length.toLocaleString()} / 10,000`;
-    document.querySelector("#agent-picker").hidden = modeSelect.value !== "individual";
+    agentSelect.disabled = modeSelect.value !== "individual";
 }
 
 function saveChatSessions() {

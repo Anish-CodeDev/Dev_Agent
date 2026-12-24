@@ -198,6 +198,7 @@ cd ..
 
 
 ```bash
+mkdir data
 kind create cluster --name my-cluster --config kind_config.yaml
 ```
 

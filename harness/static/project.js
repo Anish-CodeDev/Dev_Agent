@@ -5,9 +5,19 @@ const previewLanguage = document.querySelector("#project-preview-language");
 const codePreview = document.querySelector("#project-code");
 const projectList = document.querySelector("#project-list");
 const toast = document.querySelector("#toast");
+const chatForm = document.querySelector("#project-chat-form");
+const chatInput = document.querySelector("#project-chat-input");
+const chatMessages = document.querySelector("#project-chat-messages");
+const chatEmpty = document.querySelector("#project-chat-empty");
+const chatSubmit = document.querySelector("#project-chat-submit");
+const chatSubmitLabel = document.querySelector("#project-chat-submit-label");
+const chatCount = document.querySelector("#project-chat-count");
+const chatStatus = document.query.querySelector("#project-chat-status");
 
 let selectedFileButton = null;
 let toastTimer;
+let chatRunning = false;
+let chatHistory = [];
 
 try {
     localStorage.removeItem("dev-agent-google-api-key");
@@ -157,5 +167,73 @@ async function loadFile(path) {
     }
 }
 
+function appendChatMessage(role, content) {
+    chatEmpty.hidden = true;
+    const entry = document.createElement("div");
+    entry.className = `project-chat-message role-${role}`;
+    const label = document.createElement("span");
+    label.className = "project-chat-role";
+    label.textContent = role === "user" ? "YOU" : "DEV AGENT";
+    const message = document.createElement("p");
+    message.textContent = content;
+    entry.append(label, message);
+    chatMessages.append(entry);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function setChatRunning(running) {
+    chatRunning = running;
+    chatSubmit.disabled = running || !chatInput.value.trim();
+    chatInput.disabled = running;
+    chatSubmitLabel.textContent = running ? "Sending…" : "Send";
+    chatStatus.textContent = running ? "WORKING" : "READY";
+    chatStatus.classList.toggle("working", running);
+}
+
+function updateChatComposer() {
+    const length = chatInput.value.length;
+    chatCount.textContent = `${length}/5000`;
+    chatSubmit.disabled = chatRunning || !chatInput.value.trim();
+}
+
+async function sendProjectChat(event) {
+    event.preventDefault();
+    const message = chatInput.value.trim();
+    if (!message || chatRunning) return;
+
+    appendChatMessage("user", message);
+    chatHistory.push({ role: "user", content: message });
+    chatInput.value = "";
+    updateChatComposer();
+    setChatRunning(true);
+
+    try {
+        const data = await api(`/api/apps/${encodeURIComponent(projectName)}/chat`, {
+            method: "POST",
+            body: JSON.stringify({
+                message,
+                history: chatHistory.slice(0, -1).slice(-20),
+            }),
+        });
+        appendChatMessage("assistant", data.reply);
+        chatHistory.push({ role: "assistant", content: data.reply });
+        chatHistory = chatHistory.slice(-20);
+    } catch (error) {
+        appendChatMessage("assistant", error.message);
+        showToast(error.message, true);
+    } finally {
+        setChatRunning(false);
+        chatInput.focus();
+    }
+}
+
+chatForm.addEventListener("submit", sendProjectChat);
+chatInput.addEventListener("input", updateChatComposer);
+chatInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        chatForm.requestSubmit();
+    }
+});
 document.querySelector("#refresh-project-files").addEventListener("click", loadProjectTree);
 loadProjectTree();

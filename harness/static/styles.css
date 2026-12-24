@@ -1938,7 +1938,7 @@ select option {
 .project-workspace {
     display: grid;
     min-height: min(690px, calc(100vh - 190px));
-    grid-template-columns: minmax(220px, 0.78fr) minmax(0, 2fr);
+    grid-template-columns: minmax(220px, 0.78fr) minmax(0, 2fr) minmax(280px, 1fr);
     gap: 13px;
     max-width: 1600px;
     margin: 0 auto;
@@ -1946,7 +1946,8 @@ select option {
 }
 
 .project-explorer,
-.project-preview {
+.project-preview,
+.project-chat {
     display: flex;
     min-width: 0;
     min-height: 0;
@@ -1989,6 +1990,148 @@ select option {
     font-size: 10px;
 }
 
+.project-chat {
+    overflow: hidden;
+}
+
+.project-chat-status {
+    padding: 4px 6px;
+    border: 1px solid #31483b;
+    border-radius: 4px;
+    color: #75b890;
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.55px;
+}
+
+.project-chat-status.working {
+    border-color: #584a70;
+    color: #baa2e7;
+}
+
+.project-chat-messages {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    overflow: auto;
+    padding: 13px;
+}
+
+.project-chat-empty {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 25px 13px;
+    text-align: center;
+}
+
+.project-chat-empty[hidden] {
+    display: none;
+}
+
+.project-chat-empty-icon {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    margin-bottom: 12px;
+    place-items: center;
+    border: 1px solid #40384d;
+    border-radius: 9px;
+    color: #b59ae8;
+    font-size: 20px;
+}
+
+.project-chat-empty strong {
+    color: #d1ced9;
+    font-size: 11px;
+}
+
+.project-chat-empty p {
+    max-width: 220px;
+    margin: 7px 0 0;
+    color: #858691;
+    font-size: 9px;
+    line-height: 1.6;
+}
+
+.project-chat-message {
+    display: grid;
+    width: fit-content;
+    max-width: 92%;
+    gap: 5px;
+    padding: 10px 12px;
+    border: 1px solid #30313a;
+    border-radius: 11px 11px 11px 3px;
+    background: #1c1d25;
+}
+
+.project-chat-message.role-user {
+    justify-self: end;
+    border-color: #463b60;
+    border-radius: 11px 11px 3px 11px;
+    background: #282333;
+}
+
+.project-chat-role {
+    color: #bda5f3;
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.5px;
+}
+
+.project-chat-message p {
+    margin: 0;
+    color: #c8c6cf;
+    font-size: 10px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.project-chat-composer {
+    display: grid;
+    gap: 7px;
+    padding: 11px;
+    border-top: 1px solid #2b2c35;
+    background: #17181f;
+}
+
+.project-chat-composer label {
+    color: #aaa9b5;
+    font-size: 9px;
+}
+
+.project-chat-composer textarea {
+    min-height: 57px;
+    max-height: 130px;
+    resize: vertical;
+    font-size: 10px;
+}
+
+.project-chat-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.project-chat-footer > span {
+    color: #72737e;
+    font-family: var(--mono);
+    font-size: 7px;
+}
+
+.project-chat-footer .primary-button {
+    min-width: 66px;
+    height: 30px;
+    padding: 0 11px;
+    font-size: 9px;
+}
+
 .preview-placeholder {
     color: #777984;
     font-family: "DM Sans", "Segoe UI", sans-serif;
@@ -1998,6 +2141,11 @@ select option {
 @media (max-width: 1050px) {
     .project-workspace {
         grid-template-columns: minmax(190px, 0.75fr) minmax(260px, 1fr);
+    }
+
+    .project-chat {
+        grid-column: 1 / -1;
+        min-height: 390px;
     }
 }
 
@@ -2019,6 +2167,10 @@ select option {
 
     .project-preview {
         min-height: 280px;
+    }
+
+    .project-chat {
+        min-height: 360px;
     }
 
 }

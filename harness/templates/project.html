@@ -100,6 +100,33 @@
                     </div>
                     <pre class="code-preview project-code-preview"><code id="project-code"><span class="preview-placeholder">Choose a file from the directory structure to preview its contents.</span></code></pre>
                 </section>
+
+                <section class="project-chat panel" aria-labelledby="project-chat-title">
+                    <div class="project-panel-header">
+                        <div>
+                            <span class="section-kicker">PROJECT CHAT</span>
+                            <h2 id="project-chat-title">{{ project.name }}</h2>
+                        </div>
+                        <span class="project-chat-status" id="project-chat-status">READY</span>
+                    </div>
+                    <div class="project-chat-messages" id="project-chat-messages" aria-live="polite">
+                        <div class="project-chat-empty" id="project-chat-empty">
+                            <span class="project-chat-empty-icon" aria-hidden="true">✳</span>
+                            <strong>Ask about this project</strong>
+                            <p>Get help understanding files, finding code, or making changes in {{ project.name }}.</p>
+                        </div>
+                    </div>
+                    <form class="project-chat-composer" id="project-chat-form">
+                        <label for="project-chat-input">Message {{ project.name }}</label>
+                        <textarea id="project-chat-input" rows="3" maxlength="5000" placeholder="Ask about this project…" aria-label="Message this project"></textarea>
+                        <div class="project-chat-footer">
+                            <span id="project-chat-count">0/5000</span>
+                            <button class="primary-button" id="project-chat-submit" type="submit" disabled>
+                                <span id="project-chat-submit-label">Send</span>
+                            </button>
+                        </div>
+                    </form>
+                </section>
             </div>
         </main>
     </div>

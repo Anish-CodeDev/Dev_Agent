@@ -1964,7 +1964,7 @@ select option {
 .project-workspace {
     display: grid;
     min-height: min(690px, calc(100vh - 190px));
-    grid-template-columns: minmax(220px, 0.78fr) minmax(0, 2fr);
+    grid-template-columns: minmax(220px, 0.78fr) minmax(0, 2fr) minmax(280px, 1fr);
     gap: 13px;
     max-width: 1600px;
     margin: 0 auto;
@@ -1972,7 +1972,8 @@ select option {
 }
 
 .project-explorer,
-.project-preview {
+.project-preview,
+.project-chat {
     display: flex;
     min-width: 0;
     min-height: 0;
@@ -2044,6 +2045,11 @@ select option {
 @media (max-width: 1050px) {
     .project-workspace {
         grid-template-columns: minmax(190px, 0.75fr) minmax(260px, 1fr);
+    }
+
+    .project-chat {
+        grid-column: 1 / -1;
+        min-height: 390px;
     }
 }
 

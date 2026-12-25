@@ -107,7 +107,7 @@ chatForm.addEventListener("submit", async (event) => {
             method: "POST",
             body: JSON.stringify({
                 message,
-                history: history.slice(-20),
+                history: [],
             }),
         });
         history.push({ role: "user", content: message });

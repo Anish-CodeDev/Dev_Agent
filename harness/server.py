@@ -43,6 +43,13 @@ TASK_SESSION_IDS = frozenset(f"session-{number:02d}" for number in range(1, 6))
 DEFAULT_TASK_SESSION_ID = "session-01"
 
 
+def _is_valid_redis_stream_id(stream_id):
+    if not isinstance(stream_id, str):
+        return False
+    parts = stream_id.split("-")
+    return len(parts) == 2 and all(part.isdigit() for part in parts)
+
+
 def _is_valid_task_session_id(session_id):
     if not isinstance(session_id, str):
         return False
@@ -516,12 +523,14 @@ async def project_chat(
     try:
         if not any(app["name"] == app_name for app in _known_apps()):
             return JSONResponse({"error": "Project not found."}, status_code=404)
-        
+        redis_obj = RedisUtils()
+        await redis_obj.emit(app_name, "User", message.strip())
         reply = await _execute_project_chat(
                 app_name,
                 message.strip(),
                 history,
             )
+        await redis_obj.emit(app_name, "Project Assistant", reply)
         return {"reply": reply}
     except Exception:
         logger.exception("Project chat failed for %s", app_name)
@@ -529,6 +538,25 @@ async def project_chat(
             {"error": "Project chat failed. Check the backend logs for details."},
             status_code=500,
         )
+
+
+@main.get("/api/apps/{app_name}/chat/logs")
+async def stream_project_chat_logs(
+    app_name: str,
+    last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
+):
+    if not any(app["name"] == app_name for app in _known_apps()):
+        raise HTTPException(status_code=404, detail="Project not found.")
+    if last_event_id is not None and not _is_valid_redis_stream_id(last_event_id):
+        raise HTTPException(status_code=400, detail="Last-Event-ID must be a Redis stream ID.")
+    return StreamingResponse(
+        redis_streams.stream(app_name, last_event_id or "0-0"),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @main.get("/api/apps/{app_name}/file/{file_name:path}")
@@ -594,10 +622,7 @@ async def stream_task_logs(
             status_code=400,
             detail="Session ID must be a valid chat session ID.",
         )
-    if last_event_id is not None and (
-        len(last_event_id.split("-")) != 2
-        or any(not part.isdigit() for part in last_event_id.split("-"))
-    ):
+    if last_event_id is not None and not _is_valid_redis_stream_id(last_event_id):
         raise HTTPException(status_code=400, detail="Last-Event-ID must be a Redis stream ID.")
     return StreamingResponse(
         redis_streams.stream(session_id,last_event_id or "0-0"),

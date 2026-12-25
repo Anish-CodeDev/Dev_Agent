@@ -12,6 +12,7 @@ const toast = document.querySelector("#toast");
 
 const history = [];
 let toastTimer;
+let projectLogStream;
 
 async function api(url, options = {}) {
     const response = await fetch(url, {
@@ -75,6 +76,48 @@ function appendMessage(role, content) {
     chatHistory.scrollTop = chatHistory.scrollHeight;
 }
 
+function appendRedisMessage(entry) {
+    if (
+        !entry
+        || typeof entry.role !== "string"
+        || typeof entry.content !== "string"
+    ) {
+        showToast("Received an invalid project chat log entry.", true);
+        return;
+    }
+
+    const role = entry.role === "User"
+        ? "user"
+        : entry.role === "Project Assistant"
+            ? "assistant"
+            : null;
+    if (!role) {
+        showToast("Received an unsupported project chat log entry.", true);
+        return;
+    }
+
+    chatEmpty.hidden = true;
+    appendMessage(role, entry.content);
+}
+
+function connectProjectLogStream() {
+    projectLogStream = new EventSource(
+        `/api/apps/${encodeURIComponent(projectName)}/chat/logs`,
+    );
+    projectLogStream.onmessage = (message) => {
+        try {
+            appendRedisMessage(JSON.parse(message.data));
+        } catch {
+            showToast("Could not read a project chat log entry.", true);
+        }
+    };
+    projectLogStream.onerror = () => {
+        if (projectLogStream.readyState === EventSource.CLOSED) {
+            showToast("The project chat log stream closed.", true);
+        }
+    };
+}
+
 function setChatRunning(running) {
     chatInput.disabled = running;
     chatSubmit.disabled = running || !chatInput.value.trim();
@@ -96,8 +139,6 @@ chatForm.addEventListener("submit", async (event) => {
     const message = chatInput.value.trim();
     if (!message || chatInput.disabled) return;
 
-    chatEmpty.hidden = true;
-    appendMessage("user", message);
     chatInput.value = "";
     updateComposer();
     setChatRunning(true);
@@ -112,7 +153,6 @@ chatForm.addEventListener("submit", async (event) => {
         });
         history.push({ role: "user", content: message });
         history.push({ role: "assistant", content: data.reply });
-        appendMessage("assistant", data.reply);
     } catch (error) {
         appendMessage("assistant", error.message);
         showToast(error.message, true);
@@ -124,3 +164,4 @@ chatForm.addEventListener("submit", async (event) => {
 
 setChatRunning(false);
 loadProjects();
+connectProjectLogStream();

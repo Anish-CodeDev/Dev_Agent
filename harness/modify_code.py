@@ -7,6 +7,7 @@ from json import JSONDecoder
 from mcp_client import call_tool
 import asyncio
 from grpc_utils.client import createFiles
+from context import updateModifiedFlag
 #load_dotenv()
 
 def conv_from_str_to_dict(res):
@@ -188,6 +189,7 @@ Rules:
         file_names = [file['path'] for file in files]
         contents = [file['content'] for file in files]
         createFiles(file_names,contents,self.app_name)
+        updateModifiedFlag(self.app_name,True)
         return "Code has been generated and the codebase has been updated accordingly"
          
 async def run_pipeline(request,app_name=None):

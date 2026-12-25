@@ -17,7 +17,7 @@ from debug_code import Debug
 from gemini import combine_tool_and_model_res,respond_casually,extract_field
 from google_api import get_google_api_key, get_google_client
 from multi_agent import MultiAgent
-from context import addContext,getContext
+from context import addContext,getContext,isModified
 from mcp_client import call_tool
 from grpc_utils.client import createFiles,executeCommands
 from redis_utils.utils import RedisUtils
@@ -337,7 +337,6 @@ async def run_individual_task(user_input, agent_name=None, session_id=None):
 
 
 async def run_project_chat(project_name, message, history):
-    # Have a system to check if the project was modified or not
     # Handle the user history to provide context for the conversation
     if(ask_systemone(message,MODIFY_CODE_QUESTION)):
         res = await modify_code_func(message,project_name)
@@ -346,8 +345,10 @@ async def run_project_chat(project_name, message, history):
         else:
             return "No modifications were made to the codebase."
     elif(ask_systemone(message,RETRIEVAL_QUESTION)):
-        # Check if the project was modified or not. If it was modified, then we need to re-run the entire RepoLens pipeline.
-        res = await call_tool("answer_query",{"path":f"/repos/{project_name}/","query":message,"deepThink":False,"rebuild":True})
+        if not isModified(project_name):
+            res = await call_tool("answer_query",{"path":f"/repos/{project_name}/","query":message,"deepThink":False,"rebuild":False})
+        else:
+            res = await call_tool("answer_query",{"path":f"/repos/{project_name}/","query":message,"deepThink":False,"rebuild":True})
         return conv_from_str_to_dict(res)['answer'] if res else 'An error occurred, please try again later.'
     else:
         return respond_casually(message)

@@ -491,13 +491,11 @@ def app_files(app_name):
 async def _execute_project_chat(app_name, message, history):
     import agent as agent_runtime
 
-    async with task_lock:
-        return await run_in_threadpool(
-            agent_runtime.run_project_chat,
-            app_name,
-            message,
-            history,
-        )
+    return await agent_runtime.run_project_chat(
+        app_name,
+        message,
+        history=history,
+    )
 
 
 @main.post("/api/apps/{app_name}/chat")
@@ -514,22 +512,7 @@ async def project_chat(
 
     message = payload.get("message")
     history = payload.get("history", [])
-    if not isinstance(message, str) or not message.strip():
-        return JSONResponse({"error": "Enter a message for the project chat."}, status_code=400)
-    if len(message) > 5000:
-        return JSONResponse({"error": "Messages must be 5,000 characters or fewer."}, status_code=400)
-    if not isinstance(history, list) or len(history) > 20:
-        return JSONResponse({"error": "Chat history must contain at most 20 messages."}, status_code=400)
-    if any(
-        not isinstance(item, dict)
-        or item.get("role") not in ("user", "assistant")
-        or not isinstance(item.get("content"), str)
-        for item in history
-    ):
-        return JSONResponse({"error": "Chat history contains an invalid message."}, status_code=400)
-    if any(len(item["content"]) > 5000 for item in history):
-        return JSONResponse({"error": "Chat history messages must be 5,000 characters or fewer."}, status_code=400)
-
+    
     try:
         if not any(app["name"] == app_name for app in _known_apps()):
             return JSONResponse({"error": "Project not found."}, status_code=404)

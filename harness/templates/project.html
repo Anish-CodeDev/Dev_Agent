@@ -64,7 +64,13 @@
             <section class="project-page-heading">
                 <div>
                     <div class="eyebrow"><span class="sparkle">✳</span> PROJECT WORKSPACE</div>
-                    <h1>{{ project.name }}</h1>
+                    <div class="project-title-row">
+                        <h1>{{ project.name }}</h1>
+                        <a class="project-chat-button" href="/projects/{{ project.name | urlencode }}/chat">
+                            <span aria-hidden="true">◌</span>
+                            Chat
+                        </a>
+                    </div>
                     <p>Browse the project structure and preview files.</p>
                 </div>
                 <span class="project-file-badge" id="project-file-count">— files</span>

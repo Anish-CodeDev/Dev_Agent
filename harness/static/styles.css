@@ -1918,6 +1918,32 @@ select option {
     letter-spacing: -1.4px;
 }
 
+.project-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.project-chat-button {
+    display: inline-flex;
+    min-height: 30px;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    border: 1px solid #59496f;
+    border-radius: 6px;
+    background: #292135;
+    color: #d3bff8;
+    font-size: 10px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.project-chat-button:hover {
+    border-color: #8066a8;
+    background: #322742;
+}
+
 .project-page-heading p {
     margin: 0;
     color: #92939e;
@@ -1989,6 +2015,26 @@ select option {
     font-size: 10px;
 }
 
+.chat-page-heading {
+    padding-bottom: 18px;
+}
+
+.project-chat-workspace {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 0 30px 28px;
+}
+
+.project-chat-panel {
+    height: min(730px, calc(100vh - 220px));
+    min-height: 470px;
+}
+
+.chat-context-note {
+    color: #747581;
+    font-size: 9px;
+}
+
 .preview-placeholder {
     color: #777984;
     font-family: "DM Sans", "Segoe UI", sans-serif;
@@ -2019,6 +2065,19 @@ select option {
 
     .project-preview {
         min-height: 280px;
+    }
+
+    .project-chat-workspace {
+        padding: 0 16px 22px;
+    }
+
+    .project-chat-panel {
+        height: calc(100vh - 240px);
+        min-height: 430px;
+    }
+
+    .chat-context-note {
+        display: none;
     }
 
 }

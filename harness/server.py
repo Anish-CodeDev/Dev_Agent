@@ -332,8 +332,7 @@ async def index(request: Request):
     return templates.TemplateResponse(request=request, name="index.html")
 
 
-@main.get("/projects/{app_name}")
-async def project_page(request: Request, app_name: str):
+def _project_for_page(app_name: str):
     try:
         app_data = next((app for app in _known_apps() if app["name"] == app_name), None)
     except (OSError, json.JSONDecodeError, TypeError, ValueError) as error:
@@ -341,9 +340,25 @@ async def project_page(request: Request, app_name: str):
         raise HTTPException(status_code=500, detail="Unable to load project metadata.") from error
     if app_data is None:
         raise HTTPException(status_code=404, detail="Project not found.")
+    return app_data
+
+
+@main.get("/projects/{app_name}")
+async def project_page(request: Request, app_name: str):
+    app_data = _project_for_page(app_name)
     return templates.TemplateResponse(
         request=request,
         name="project.html",
+        context={"request": request, "project": app_data},
+    )
+
+
+@main.get("/projects/{app_name}/chat")
+async def project_chat_page(request: Request, app_name: str):
+    app_data = _project_for_page(app_name)
+    return templates.TemplateResponse(
+        request=request,
+        name="chat.html",
         context={"request": request, "project": app_data},
     )
 

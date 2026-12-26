@@ -16,7 +16,7 @@ def addContext(app, context, files=None):
 
 	app_data.setdefault("files", [])
 	app_data["context"].append(context)
-	app_data["modified"] = True
+	app_data["modified"] = False
 	for file in files or []:
 		if file not in app_data["files"]:
 			app_data["files"].append(file)

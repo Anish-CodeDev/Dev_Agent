@@ -44,3 +44,16 @@ class RedisUtils:
                     for event_id, fields in entries:
                         last = event_id
                         yield f"id: {event_id}\ndata: {json.dumps(fields)}\n\n"
+
+    async def get_records(self, sid,n):
+        try:
+            _ = await self.r.ping()
+        except:
+            await self.r.aclose()
+            print("Error occurred")
+            return None
+
+        key = f"session:{sid}:events"
+        streams = await self.r.xrevrange(key, max='+', min="-", count=n)
+        return [fields for _, fields in streams]          
+        

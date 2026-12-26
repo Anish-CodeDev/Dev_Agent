@@ -518,13 +518,14 @@ async def project_chat(
         return JSONResponse({"error": "Expected a JSON request body."}, status_code=400)
 
     message = payload.get("message")
-    history = payload.get("history", [])
     
     try:
         if not any(app["name"] == app_name for app in _known_apps()):
             return JSONResponse({"error": "Project not found."}, status_code=404)
         redis_obj = RedisUtils()
-        await redis_obj.emit(app_name, "User", message.strip())
+        # For now, get the 10 most recent records from Redis for the project chat history
+        history = await redis_obj.get_records(app_name, n=10)
+        await redis_obj.emit(app_name, "User", message.strip())     
         reply = await _execute_project_chat(
                 app_name,
                 message.strip(),

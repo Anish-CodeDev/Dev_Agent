@@ -14,7 +14,12 @@ from gemini import generate_skills,generate_tasks,list_available_skills
 from skill_library import SKILLS_ROOT
 from modify_code import run_pipeline,conv_from_str_to_dict
 from debug_code import Debug
-from gemini import combine_tool_and_model_res,respond_casually,extract_field
+from gemini import (
+    combine_tool_and_model_res,
+    extract_field,
+    respond_casually,
+    summarize_chat_history,
+)
 from google_api import get_google_api_key, get_google_client
 from multi_agent import MultiAgent
 from context import addContext,getContext,isModified
@@ -337,21 +342,31 @@ async def run_individual_task(user_input, agent_name=None, session_id=None):
 
 
 async def run_project_chat(project_name, message, history):
-    # Handle the user history to provide context for the conversation
-    if(ask_systemone(message,MODIFY_CODE_QUESTION)):
-        res = await modify_code_func(message,project_name)
+    if history is None:
+        prompt = message
+    else:
+        history_summary = summarize_chat_history(history)
+        prompt = (
+            "Conversation history summary (2-3 lines):\n"
+            f"{history_summary or '(no prior conversation)'}\n\n"
+            "Current user message:\n"
+            f"{message}"
+        )
+
+    if(ask_systemone(prompt,MODIFY_CODE_QUESTION)):
+        res = await modify_code_func(prompt,project_name)
         if res:
             return f"Code modification completed successfully: {res}"
         else:
             return "No modifications were made to the codebase."
-    elif(ask_systemone(message,RETRIEVAL_QUESTION)):
+    elif(ask_systemone(prompt,RETRIEVAL_QUESTION)):
         if not isModified(project_name):
-            res = await call_tool("answer_query",{"path":f"/repos/{project_name}/","query":message,"deepThink":False,"rebuild":False})
+            res = await call_tool("answer_query",{"path":f"/repos/{project_name}/","query":prompt,"deepThink":False,"rebuild":False})
         else:
-            res = await call_tool("answer_query",{"path":f"/repos/{project_name}/","query":message,"deepThink":False,"rebuild":True})
+            res = await call_tool("answer_query",{"path":f"/repos/{project_name}/","query":prompt,"deepThink":False,"rebuild":True})
         return conv_from_str_to_dict(res)['answer'] if res else 'An error occurred, please try again later.'
     else:
-        return respond_casually(message)
+        return respond_casually(prompt)
     
 
 

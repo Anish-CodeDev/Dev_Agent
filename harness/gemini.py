@@ -8,8 +8,8 @@ from google_api import get_google_client
 from skill_library import (
     SKILLS_ROOT,
     ensure_skills_available,
-    list_available_skills,
     read_skill_content,
+    list_available_skills
 )
 
 
@@ -26,6 +26,34 @@ def respond_casually(user_response: str) -> str:
         ),
     )
     return response.text
+
+
+def summarize_chat_history(history: list[dict[str, str]]) -> str:
+
+    response = get_google_client().models.generate_content(
+        model="gemini-3.1-flash-lite",
+        contents=json.dumps(history,ensure_ascii=False),
+        config=types.GenerateContentConfig(
+            system_instruction=(
+                "Summarize the supplied chat history for an agent that will respond "
+                "to the next user message. Return exactly 2-3 concise lines. "
+                "Preserve the user's goals, requirements, decisions, and unresolved "
+                "questions, plus important outcomes from the project assistant. "
+                "Use only facts present in the history and do not invent details."
+            ),
+            response_mime_type="application/json",
+            response_schema={
+                "type": "OBJECT",
+                "properties": {
+                    "summary": {
+                        "type": "STRING",
+                    }
+                },
+                "required": ["summary"],
+            },
+        ),
+    )
+    return json.loads(response.text)["summary"].strip()
 
 
 def extract_field(field: str, user_prompt: str) -> str | None:

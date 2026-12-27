@@ -62,7 +62,7 @@ async function loadProjects() {
     }
 }
 
-function appendMessage(role, content) {
+function appendMessage(role, content, citations = []) {
     const entry = document.createElement("div");
     entry.className = `activity-log-entry role-${role}`;
     const label = document.createElement("span");
@@ -72,6 +72,30 @@ function appendMessage(role, content) {
     message.className = "activity-log-content";
     message.textContent = content;
     entry.append(label, message);
+    if (role === "assistant" && citations.length) {
+        const citationList = document.createElement("div");
+        citationList.className = "chat-citations";
+        const citationLabel = document.createElement("span");
+        citationLabel.className = "chat-citation-label";
+        citationLabel.textContent = "REFERENCED";
+        citationList.append(citationLabel);
+
+        citations.forEach((citation, index) => {
+            const link = document.createElement("a");
+            link.className = "chat-citation";
+            const params = new URLSearchParams({ file: citation.path });
+            if (citation.start_line) params.set("line", citation.start_line);
+            if (citation.end_line) params.set("end", citation.end_line);
+            link.href = `/projects/${encodeURIComponent(projectName)}?${params}`;
+            link.textContent = citation.title || citation.path || `Node ${index + 1}`;
+            link.title = citation.path
+                ? `${citation.path}${citation.start_line ? `:${citation.start_line}` : ""}`
+                : "Open referenced node";
+            link.setAttribute("aria-label", `Open citation ${index + 1}: ${link.textContent}`);
+            citationList.append(link);
+        });
+        entry.append(citationList);
+    }
     chatHistory.append(entry);
     chatHistory.scrollTop = chatHistory.scrollHeight;
 }
@@ -96,8 +120,18 @@ function appendRedisMessage(entry) {
         return;
     }
 
+    let citations = [];
+    if (entry.citations) {
+        try {
+            const parsed = JSON.parse(entry.citations);
+            if (Array.isArray(parsed)) citations = parsed;
+        } catch {
+            showToast("Received invalid project chat citations.", true);
+        }
+    }
+
     chatEmpty.hidden = true;
-    appendMessage(role, entry.content);
+    appendMessage(role, entry.content, citations);
 }
 
 function connectProjectLogStream() {

@@ -356,18 +356,27 @@ async def run_project_chat(project_name, message, history):
     if(ask_systemone(prompt,MODIFY_CODE_QUESTION)):
         res = await modify_code_func(prompt,project_name)
         if res:
-            return f"Code modification completed successfully: {res}"
+            answer = f"Code modification completed successfully: {res}"
         else:
-            return "No modifications were made to the codebase."
+            answer = "No modifications were made to the codebase."
+        return {"answer": answer, "citations": []}
     elif(ask_systemone(prompt,RETRIEVAL_QUESTION)):
         if not isModified(project_name):
             res = await call_tool("answer_query",{"path":f"/repos/{project_name}/","query":prompt,"deepThink":False,"rebuild":False})
         else:
             res = await call_tool("answer_query",{"path":f"/repos/{project_name}/","query":prompt,"deepThink":False,"rebuild":True})
         res =  conv_from_str_to_dict(res)
-        return res.get('answer', 'An error occurred, but no answer was returned.')
+        if not isinstance(res, dict):
+            return {
+                "answer": "An error occurred, but no answer was returned.",
+                "citations": [],
+            }
+        return {
+            "answer": res.get("answer", "An error occurred, but no answer was returned."),
+            "citations": res.get("nodes", []),
+        }
     else:
-        return respond_casually(prompt)
+        return {"answer": respond_casually(prompt), "citations": []}
     
 
 

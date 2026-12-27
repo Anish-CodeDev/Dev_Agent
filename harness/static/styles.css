@@ -2035,6 +2035,38 @@ select option {
     font-size: 9px;
 }
 
+.chat-citations {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 8px;
+}
+
+.chat-citation-label {
+    color: #747581;
+    font-size: 8px;
+    letter-spacing: 0.08em;
+}
+
+.chat-citation {
+    max-width: 240px;
+    overflow: hidden;
+    padding: 3px 7px;
+    border: 1px solid #3f3d49;
+    border-radius: 999px;
+    color: #c9c3dc;
+    font-size: 9px;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-citation:hover {
+    border-color: #8b72c9;
+    color: #ffffff;
+}
+
 .preview-placeholder {
     color: #777984;
     font-family: "DM Sans", "Segoe UI", sans-serif;

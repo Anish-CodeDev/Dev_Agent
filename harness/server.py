@@ -505,6 +505,47 @@ async def _execute_project_chat(app_name, message, history):
     )
 
 
+def _project_citations(nodes, app_name):
+    if not isinstance(nodes, list):
+        return []
+
+    app = next((app for app in _known_apps() if app["name"] == app_name), None)
+    known_files = app["files"] if app else []
+    citations = []
+
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        path = str(node.get("path") or node.get("file_path") or "").replace("\\", "/")
+        relative_path = next(
+            (
+                file_name
+                for file_name in known_files
+                if path == file_name or path.endswith(f"/{file_name}")
+            ),
+            None,
+        )
+        if relative_path is None:
+            project_marker = f"/repos/{app_name}/"
+            if project_marker in path:
+                relative_path = path.split(project_marker, 1)[1]
+            else:
+                continue
+
+        title = node.get("title") or node.get("name") or node.get("id")
+        citations.append({
+            "id": node.get("id"),
+            "title": title,
+            "path": relative_path,
+            "node_type": node.get("node_type"),
+            "start_line": node.get("start_line"),
+            "end_line": node.get("end_line"),
+            "summary": node.get("summary"),
+        })
+
+    return citations
+
+
 @main.post("/api/apps/{app_name}/chat")
 async def project_chat(
     request: Request,
@@ -526,13 +567,19 @@ async def project_chat(
         # For now, get the 10 most recent records from Redis for the project chat history
         history = await redis_obj.get_records(app_name, n=10)
         await redis_obj.emit(app_name, "User", message.strip())     
-        reply = await _execute_project_chat(
+        result = await _execute_project_chat(
                 app_name,
                 message.strip(),
                 history,
             )
-        await redis_obj.emit(app_name, "Project Assistant", reply)
-        return {"reply": reply}
+        if isinstance(result, dict):
+            reply = result.get("answer") or "An error occurred, but no answer was returned."
+            citations = _project_citations(result.get("citations"), app_name)
+        else:
+            reply = str(result)
+            citations = []
+        await redis_obj.emit(app_name, "Project Assistant", reply, citations=citations)
+        return {"reply": reply, "citations": citations}
     except Exception:
         logger.exception("Project chat failed for %s", app_name)
         return JSONResponse(

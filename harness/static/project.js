@@ -157,5 +157,19 @@ async function loadFile(path) {
     }
 }
 
+function openRequestedCitation() {
+    const params = new URLSearchParams(window.location.search);
+    const path = params.get("file");
+    if (!path) return;
+
+    const line = Number.parseInt(params.get("line") || "", 10);
+    loadFile(path).then(() => {
+        if (!Number.isFinite(line) || line < 1) return;
+        const preview = codePreview.parentElement;
+        const lineHeight = Number.parseFloat(getComputedStyle(codePreview).lineHeight) || 18;
+        preview.scrollTop = Math.max(0, (line - 1) * lineHeight - preview.clientHeight / 2);
+    });
+}
+
 document.querySelector("#refresh-project-files").addEventListener("click", loadProjectTree);
-loadProjectTree();
+loadProjectTree().then(openRequestedCitation);

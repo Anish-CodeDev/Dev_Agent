@@ -23,7 +23,7 @@ from gemini import (
 from google_api import get_google_api_key, get_google_client
 from multi_agent import MultiAgent
 from context import addContext,getContext,isModified
-from mcp_client import call_tool
+from mcp_client import call_tool, RepoLensMCPUnavailableError
 from grpc_utils.client import createFiles,executeCommands
 from redis_utils.utils import RedisUtils
 from decision_model_utils.utils import ask_systemone
@@ -354,13 +354,26 @@ async def run_project_chat(project_name, message, history):
         )
 
     if(ask_systemone(prompt,MODIFY_CODE_QUESTION)):
-        res = await modify_code_func(prompt,project_name)
+        try:
+            res = await modify_code_func(prompt,project_name)
+        except RepoLensMCPUnavailableError:
+            return {
+                "answer": "RepoLens MCP server is unavailable. Please ensure it is running and try again.",
+                "citations": [],
+            }
         if res:
             answer = f"Code modification completed successfully: {res}"
         else:
             answer = "No modifications were made to the codebase."
         return {"answer": answer, "citations": []}
     elif(ask_systemone(prompt,RETRIEVAL_QUESTION)):
+        try:
+            res = await modify_code_func(prompt,project_name)
+        except RepoLensMCPUnavailableError:
+            return {
+                        "answer": "RepoLens MCP server is unavailable. Please ensure it is running and try again.",
+                        "citations": [],
+                    }
         if not isModified(project_name):
             res = await call_tool("answer_query",{"path":f"/repos/{project_name}/","query":prompt,"deepThink":False,"rebuild":False})
         else:
@@ -388,8 +401,16 @@ async def run_plan_task(user_input, session_id=None):
     responses = []
     try:
         if(ask_systemone(user_input,MODIFY_CODE_QUESTION)):
-            print("User wants to modify code")
             app_name = extract_field("app_name",user_input)
+            try:
+                res = await modify_code_func(user_input,app_name)
+            except RepoLensMCPUnavailableError:
+                return {
+                            "answer": "RepoLens MCP server is unavailable. Please ensure it is running and try again.",
+                            "citations": [],
+                        }
+            print("User wants to modify code")
+            
             res = await modify_code_func(user_input,app_name)
             if res:
                 await _emit_log("AI", "Code modification completed successfully.")

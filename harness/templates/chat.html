@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101116">
+    <title>{{ project.name }} Chat — Dev Agent</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+</head>
+<body data-project="{{ project.name }}">
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="brand" href="/" aria-label="Dev Agent home">
+                <span class="brand-mark" aria-hidden="true">D</span>
+                <span>dev<span class="brand-light">agent</span></span>
+                <span class="brand-version">BETA</span>
+            </a>
+            <div class="sidebar-label">WORKSPACE</div>
+            <nav class="primary-nav" aria-label="Main navigation">
+                <a class="nav-item" href="/">
+                    <span class="nav-icon" aria-hidden="true">⌘</span>
+                    <span>App builder</span>
+                </a>
+                <a class="nav-item active" href="/projects/{{ project.name | urlencode }}">
+                    <span class="nav-icon grid-icon" aria-hidden="true">▦</span>
+                    <span>Projects</span>
+                </a>
+                <a class="nav-item" href="/?view=agents">
+                    <span class="nav-icon" aria-hidden="true">◈</span>
+                    <span>Agents</span>
+                </a>
+                <a class="nav-item" href="/?settings=google-api-key">
+                    <span class="nav-icon" aria-hidden="true">⚙</span>
+                    <span>Settings</span>
+                </a>
+            </nav>
+            <div class="sidebar-section-heading">
+                <span class="sidebar-label">YOUR PROJECTS</span>
+                <a class="icon-button small" href="/" aria-label="Back to builder" title="Back to builder">＋</a>
+            </div>
+            <div class="project-list" id="project-list">
+                <div class="sidebar-loading">Loading projects…</div>
+            </div>
+            <div class="sidebar-footer">
+                <span class="connection-dot"></span>
+                <span>Local workspace</span>
+                <span class="connection-label">CONNECTED</span>
+            </div>
+        </aside>
+
+        <main class="main-area project-main">
+            <header class="topbar">
+                <div class="breadcrumbs">
+                    <a href="/">Workspace</a>
+                    <span class="breadcrumb-divider">/</span>
+                    <a href="/projects/{{ project.name | urlencode }}">{{ project.name }}</a>
+                    <span class="breadcrumb-divider">/</span>
+                    <strong>Chat</strong>
+                </div>
+                <div class="topbar-actions">
+                    <span class="server-status"><span class="connection-dot"></span> Project chat</span>
+                    <a class="back-to-builder" href="/projects/{{ project.name | urlencode }}">← Project</a>
+                </div>
+            </header>
+
+            <section class="project-page-heading chat-page-heading">
+                <div>
+                    <div class="eyebrow"><span class="sparkle">✳</span> PROJECT CHAT</div>
+                    <h1>{{ project.name }}</h1>
+                    <p>Ask questions or request changes for this project.</p>
+                </div>
+            </section>
+
+            <section class="project-chat-workspace">
+                <div class="activity-panel project-chat-panel panel">
+                    <div class="panel-heading">
+                        <div>
+                            <span class="section-kicker">CHAT WITH PROJECT</span>
+                            <h2>Project assistant</h2>
+                        </div>
+                        <span class="activity-indicator" id="chat-status"><span></span> READY</span>
+                    </div>
+                    <div class="activity-body" id="chat-history">
+                        <div class="activity-empty" id="chat-empty">
+                            <span class="empty-glyph" aria-hidden="true">⌁</span>
+                            <div>
+                                <strong>Your project conversation starts here</strong>
+                                <p>Ask about the code, request a change, or describe a feature to add.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <form class="task-composer" id="chat-form">
+                        <label for="chat-input" class="composer-label">Message {{ project.name }}</label>
+                        <textarea id="chat-input" name="message" rows="2" maxlength="5000" placeholder="Ask about this project…" aria-label="Message project"></textarea>
+                        <div class="composer-footer">
+                            <span class="chat-context-note">Chat history is kept for this page.</span>
+                            <div class="composer-submit">
+                                <span class="char-count" id="chat-char-count">0 / 5,000</span>
+                                <button class="primary-button" id="chat-submit" type="submit" disabled>
+                                    <span id="chat-submit-label">Send</span>
+                                    <span class="button-arrow" aria-hidden="true">↗</span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="{{ url_for('static', path='/chat.js') }}" defer></script>
+</body>
+</html>

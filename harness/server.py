@@ -43,6 +43,13 @@ TASK_SESSION_IDS = frozenset(f"session-{number:02d}" for number in range(1, 6))
 DEFAULT_TASK_SESSION_ID = "session-01"
 
 
+def _is_valid_redis_stream_id(stream_id):
+    if not isinstance(stream_id, str):
+        return False
+    parts = stream_id.split("-")
+    return len(parts) == 2 and all(part.isdigit() for part in parts)
+
+
 def _is_valid_task_session_id(session_id):
     if not isinstance(session_id, str):
         return False
@@ -332,8 +339,7 @@ async def index(request: Request):
     return templates.TemplateResponse(request=request, name="index.html")
 
 
-@main.get("/projects/{app_name}")
-async def project_page(request: Request, app_name: str):
+def _project_for_page(app_name: str):
     try:
         app_data = next((app for app in _known_apps() if app["name"] == app_name), None)
     except (OSError, json.JSONDecodeError, TypeError, ValueError) as error:
@@ -341,9 +347,25 @@ async def project_page(request: Request, app_name: str):
         raise HTTPException(status_code=500, detail="Unable to load project metadata.") from error
     if app_data is None:
         raise HTTPException(status_code=404, detail="Project not found.")
+    return app_data
+
+
+@main.get("/projects/{app_name}")
+async def project_page(request: Request, app_name: str):
+    app_data = _project_for_page(app_name)
     return templates.TemplateResponse(
         request=request,
         name="project.html",
+        context={"request": request, "project": app_data},
+    )
+
+
+@main.get("/projects/{app_name}/chat")
+async def project_chat_page(request: Request, app_name: str):
+    app_data = _project_for_page(app_name)
+    return templates.TemplateResponse(
+        request=request,
+        name="chat.html",
         context={"request": request, "project": app_data},
     )
 
@@ -476,13 +498,52 @@ def app_files(app_name):
 async def _execute_project_chat(app_name, message, history):
     import agent as agent_runtime
 
-    async with task_lock:
-        return await run_in_threadpool(
-            agent_runtime.run_project_chat,
-            app_name,
-            message,
-            history,
+    return await agent_runtime.run_project_chat(
+        app_name,
+        message,
+        history=history,
+    )
+
+
+def _project_citations(nodes, app_name):
+    if not isinstance(nodes, list):
+        return []
+
+    app = next((app for app in _known_apps() if app["name"] == app_name), None)
+    known_files = app["files"] if app else []
+    citations = []
+
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        path = str(node.get("path") or node.get("file_path") or "").replace("\\", "/")
+        relative_path = next(
+            (
+                file_name
+                for file_name in known_files
+                if path == file_name or path.endswith(f"/{file_name}")
+            ),
+            None,
         )
+        if relative_path is None:
+            project_marker = f"/repos/{app_name}/"
+            if project_marker in path:
+                relative_path = path.split(project_marker, 1)[1]
+            else:
+                continue
+
+        title = node.get("title") or node.get("name") or node.get("id")
+        citations.append({
+            "id": node.get("id"),
+            "title": title,
+            "path": relative_path,
+            "node_type": node.get("node_type"),
+            "start_line": node.get("start_line"),
+            "end_line": node.get("end_line"),
+            "summary": node.get("summary"),
+        })
+
+    return citations
 
 
 @main.post("/api/apps/{app_name}/chat")
@@ -498,39 +559,52 @@ async def project_chat(
         return JSONResponse({"error": "Expected a JSON request body."}, status_code=400)
 
     message = payload.get("message")
-    history = payload.get("history", [])
-    if not isinstance(message, str) or not message.strip():
-        return JSONResponse({"error": "Enter a message for the project chat."}, status_code=400)
-    if len(message) > 5000:
-        return JSONResponse({"error": "Messages must be 5,000 characters or fewer."}, status_code=400)
-    if not isinstance(history, list) or len(history) > 20:
-        return JSONResponse({"error": "Chat history must contain at most 20 messages."}, status_code=400)
-    if any(
-        not isinstance(item, dict)
-        or item.get("role") not in ("user", "assistant")
-        or not isinstance(item.get("content"), str)
-        for item in history
-    ):
-        return JSONResponse({"error": "Chat history contains an invalid message."}, status_code=400)
-    if any(len(item["content"]) > 5000 for item in history):
-        return JSONResponse({"error": "Chat history messages must be 5,000 characters or fewer."}, status_code=400)
-
+    
     try:
         if not any(app["name"] == app_name for app in _known_apps()):
             return JSONResponse({"error": "Project not found."}, status_code=404)
-        with use_google_api_key(get_configured_google_api_key()):
-            reply = await _execute_project_chat(
+        redis_obj = RedisUtils()
+        # For now, get the 10 most recent records from Redis for the project chat history
+        history = await redis_obj.get_records(app_name, n=10)
+        await redis_obj.emit(app_name, "User", message.strip())     
+        result = await _execute_project_chat(
                 app_name,
                 message.strip(),
                 history,
             )
-        return {"reply": reply}
+        if isinstance(result, dict):
+            reply = result.get("answer") or "An error occurred, but no answer was returned."
+            citations = _project_citations(result.get("citations"), app_name)
+        else:
+            reply = str(result)
+            citations = []
+        await redis_obj.emit(app_name, "Project Assistant", reply, citations=citations)
+        return {"reply": reply, "citations": citations}
     except Exception:
         logger.exception("Project chat failed for %s", app_name)
         return JSONResponse(
             {"error": "Project chat failed. Check the backend logs for details."},
             status_code=500,
         )
+
+
+@main.get("/api/apps/{app_name}/chat/logs")
+async def stream_project_chat_logs(
+    app_name: str,
+    last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
+):
+    if not any(app["name"] == app_name for app in _known_apps()):
+        raise HTTPException(status_code=404, detail="Project not found.")
+    if last_event_id is not None and not _is_valid_redis_stream_id(last_event_id):
+        raise HTTPException(status_code=400, detail="Last-Event-ID must be a Redis stream ID.")
+    return StreamingResponse(
+        redis_streams.stream(app_name, last_event_id or "0-0"),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @main.get("/api/apps/{app_name}/file/{file_name:path}")
@@ -596,10 +670,7 @@ async def stream_task_logs(
             status_code=400,
             detail="Session ID must be a valid chat session ID.",
         )
-    if last_event_id is not None and (
-        len(last_event_id.split("-")) != 2
-        or any(not part.isdigit() for part in last_event_id.split("-"))
-    ):
+    if last_event_id is not None and not _is_valid_redis_stream_id(last_event_id):
         raise HTTPException(status_code=400, detail="Last-Event-ID must be a Redis stream ID.")
     return StreamingResponse(
         redis_streams.stream(session_id,last_event_id or "0-0"),

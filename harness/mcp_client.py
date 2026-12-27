@@ -10,27 +10,46 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from datetime import timedelta
 import httpx
+
+
+class RepoLensMCPUnavailableError(RuntimeError):
+    pass
+
+
+def _contains_connection_error(error):
+    if isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout)):
+        return True
+    if isinstance(error, BaseExceptionGroup):
+        return any(_contains_connection_error(item) for item in error.exceptions)
+    return False
+
+
 async def call_tool(tool_name,args):
     http_client = httpx.AsyncClient(
         timeout=httpx.Timeout(30,read=1500),
         follow_redirects=True
     )
-    async with http_client:
+    try:
+        async with http_client:
 
-        async with streamable_http_client("http://host.docker.internal:8765/mcp",http_client=http_client) as (read, write, _):
-            async with ClientSession(read, write) as session:
-                await session.initialize()
-                tools = await session.list_tools()
-                tools = ([t.name for t in tools.tools])
-                if tool_name not in tools:
-                    return None
-                if tool_name == "answer_query":
+            async with streamable_http_client("http://host.docker.internal:8765/mcp",http_client=http_client) as (read, write, _):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    tools = await session.list_tools()
+                    tools = ([t.name for t in tools.tools])
+                    if tool_name not in tools:
+                        return None
+                    if tool_name == "answer_query":
 
-                    result = await session.call_tool("answer_query", args,read_timeout_seconds=timedelta(minutes=25))
-                else:
+                        result = await session.call_tool("answer_query", args,read_timeout_seconds=timedelta(minutes=25))
+                    else:
 
-                    result = await session.call_tool(tool_name,args)
-                return (result.content[0].text)
+                        result = await session.call_tool(tool_name,args)
+                    return (result.content[0].text)
+    except Exception as error:
+        if _contains_connection_error(error):
+            raise RepoLensMCPUnavailableError from error
+        raise
                 
 
 if __name__ == "__main__":

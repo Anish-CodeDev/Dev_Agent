@@ -7,6 +7,7 @@ from json import JSONDecoder
 from mcp_client import call_tool
 import asyncio
 from grpc_utils.client import createFiles
+from context import updateModifiedFlag
 #load_dotenv()
 
 def conv_from_str_to_dict(res):
@@ -65,9 +66,9 @@ Rules:
     async def fetch_relevant_nodes(self):
         if not self.app_name:
 
-            res = await call_tool("answer_query",{"path":"/repos/dev_agent/","query":self.prompt,"deepThink":False})
+            res = await call_tool("answer_query",{"path":"/repos/dev_agent/","query":self.prompt,"deepThink":False,"rebuild":True})
         else:
-            res = await call_tool("answer_query",{"path":f"/repos/{self.app_name}/","query":self.prompt,"deepThink":False})
+            res = await call_tool("answer_query",{"path":f"/repos/{self.app_name}/","query":self.prompt,"deepThink":False,"rebuild":True})
         return conv_from_str_to_dict(res) if res else None
         
     def select_relevant_nodes(self,out):
@@ -188,6 +189,7 @@ Rules:
         file_names = [file['path'] for file in files]
         contents = [file['content'] for file in files]
         createFiles(file_names,contents,self.app_name)
+        updateModifiedFlag(self.app_name,True)
         return "Code has been generated and the codebase has been updated accordingly"
          
 async def run_pipeline(request,app_name=None):

@@ -8,7 +8,7 @@ class RedisUtils:
         self.retry = Retry(ExponentialBackoff(), retries=1)
         self.r = redis.Redis(host='redis-service',port=6379,decode_responses=True, retry=self.retry)
 
-    async def emit(self, sid, role, content):
+    async def emit(self, sid, role, content, citations=None):
         try:
             working = await self.r.ping()
         except:
@@ -19,6 +19,8 @@ class RedisUtils:
         if working:
 
             fields = {"role": role, "content": content}
+            if citations is not None:
+                fields["citations"] = json.dumps(citations)
             key = f"session:{sid}:events"
             await self.r.xadd(key, fields)
             await self.r.expire(key,18000)
@@ -44,3 +46,16 @@ class RedisUtils:
                     for event_id, fields in entries:
                         last = event_id
                         yield f"id: {event_id}\ndata: {json.dumps(fields)}\n\n"
+
+    async def get_records(self, sid,n):
+        try:
+            _ = await self.r.ping()
+        except:
+            await self.r.aclose()
+            print("Error occurred")
+            return None
+
+        key = f"session:{sid}:events"
+        streams = await self.r.xrevrange(key, max='+', min="-", count=n)
+        return [fields for _, fields in streams]          
+        

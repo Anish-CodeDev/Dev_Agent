@@ -252,7 +252,7 @@ kubectl exec -it <backend-pod> -- dmesg | head -1
 ### 7. Spin up the RepoLens MCP Server docker container
 - Clone the `RepoLens` Repo(https://github.com/homebrew-foss/RepoLens)
 - Follow the instructions specified in the `RepoLens` repository
-- Then run `REPOS_DIR=./data docker compose -f docker-compose-mcp.yml up`
+- Then run `REPOS_DIR=path_to_dev_agent_dir/data docker compose -f docker-compose-mcp.yml up`
 - Post that you may proceed to **Step 8**
 ### 8. Open the web workspace
 

@@ -364,7 +364,8 @@ async def run_project_chat(project_name, message, history):
             res = await call_tool("answer_query",{"path":f"/repos/{project_name}/","query":prompt,"deepThink":False,"rebuild":False})
         else:
             res = await call_tool("answer_query",{"path":f"/repos/{project_name}/","query":prompt,"deepThink":False,"rebuild":True})
-        return conv_from_str_to_dict(res)['answer'] if res else 'An error occurred, please try again later.'
+        res =  conv_from_str_to_dict(res)
+        return res.get('answer', 'An error occurred, but no answer was returned.')
     else:
         return respond_casually(prompt)
     
